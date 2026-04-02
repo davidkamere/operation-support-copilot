@@ -68,6 +68,10 @@ def expand_tokens(tokens: List[str]) -> List[str]:
 
 
 def idf_for_documents(documents: List[List[str]]) -> Dict[str, float]:
+    """
+    Calculates Inverse Document Frequency (IDF) for a collection of tokenized documents.
+    Used to weight the importance of terms in retrieval.
+    """
     total_docs = max(len(documents), 1)
     df = Counter()
     for doc in documents:
@@ -78,6 +82,9 @@ def idf_for_documents(documents: List[List[str]]) -> Dict[str, float]:
 
 
 def weighted_overlap(query_tokens: List[str], doc_tokens: List[str], idf_map: Dict[str, float]) -> float:
+    """
+    Computes a similarity score between query tokens and document tokens using IDF weights.
+    """
     if not query_tokens or not doc_tokens:
         return 0.0
     query_counter = Counter(query_tokens)
@@ -87,11 +94,13 @@ def weighted_overlap(query_tokens: List[str], doc_tokens: List[str], idf_map: Di
 
 
 def get_connection():
+    """Returns a standard sqlite3 connection to the support database."""
     return sqlite3.connect(DB_PATH)
 
 
 
 def init_db():
+    """Initializes the database schema if tables do not already exist."""
     with get_connection() as conn:
         conn.execute(
             '''
@@ -150,6 +159,7 @@ def init_db():
 
 
 def seed_solutions():
+    """Populates the solutions table with initial seed data if it is empty."""
     with get_connection() as conn:
         count = conn.execute('SELECT COUNT(*) FROM solutions').fetchone()[0]
         if count:
@@ -162,6 +172,7 @@ def seed_solutions():
 
 
 def create_ticket(customer_name: str, customer_tier: str, subject: str, body: str) -> int:
+    """Inserts a new support ticket into the database and returns its ID."""
     with get_connection() as conn:
         cur = conn.execute(
             'INSERT INTO tickets (customer_name, customer_tier, subject, body, status) VALUES (?, ?, ?, ?, ?)',
@@ -172,6 +183,7 @@ def create_ticket(customer_name: str, customer_tier: str, subject: str, body: st
 
 
 def update_ticket(ticket_id: int, category: str, urgency: str, product_area: str, status: str):
+    """Updates the classification and status of an existing ticket."""
     with get_connection() as conn:
         conn.execute(
             'UPDATE tickets SET category = ?, urgency = ?, product_area = ?, status = ? WHERE id = ?',
@@ -181,6 +193,7 @@ def update_ticket(ticket_id: int, category: str, urgency: str, product_area: str
 
 
 def log_action(ticket_id: int, action_type: str, actor: str, notes: str):
+    """Logs an audit trail entry for actions taken on a specific ticket."""
     with get_connection() as conn:
         conn.execute(
             'INSERT INTO ticket_actions (ticket_id, action_type, actor, notes) VALUES (?, ?, ?, ?)',
@@ -190,6 +203,7 @@ def log_action(ticket_id: int, action_type: str, actor: str, notes: str):
 
 
 def create_escalation(ticket_id: int, escalation_reason: str, assigned_team: str, status: str = 'open'):
+    """Records an escalation event for a ticket, assigning it to a specific team."""
     with get_connection() as conn:
         conn.execute(
             'INSERT INTO escalations (ticket_id, escalation_reason, assigned_team, status) VALUES (?, ?, ?, ?)',
@@ -199,6 +213,7 @@ def create_escalation(ticket_id: int, escalation_reason: str, assigned_team: str
 
 
 def get_customer_history(customer_name: str, limit: int = 5) -> List[Dict]:
+    """Retrieves the most recent tickets submitted by a specific customer."""
     with get_connection() as conn:
         rows = conn.execute(
             '''
@@ -225,6 +240,10 @@ def get_customer_history(customer_name: str, limit: int = 5) -> List[Dict]:
 
 
 def get_candidate_solutions(category: str, subject: str, body: str, limit: int = 5) -> List[Dict]:
+    """
+    Performs a weighted lexical search to find the most relevant 
+    predefined solutions for a given ticket.
+    """
     base_query_tokens = tokenize(' '.join([subject, body, category]))
     query_tokens = expand_tokens(base_query_tokens)
 
@@ -266,6 +285,10 @@ def get_candidate_solutions(category: str, subject: str, body: str, limit: int =
 
 
 def get_similar_resolved_tickets(category: str, subject: str, body: str, limit: int = 3) -> List[Dict]:
+    """
+    Searches historical tickets for similar resolved or escalated cases 
+    to provide context for the current decision.
+    """
     base_query_tokens = tokenize(' '.join([subject, body, category]))
     query_tokens = expand_tokens(base_query_tokens)
 
@@ -319,6 +342,10 @@ def get_similar_resolved_tickets(category: str, subject: str, body: str, limit: 
 
 
 def get_management_report() -> Dict:
+    """
+    Generates an aggregate report of support metrics, including 
+    resolution rates, urgency breakdowns, and recent activity.
+    """
     with get_connection() as conn:
         total_tickets = conn.execute('SELECT COUNT(*) FROM tickets').fetchone()[0]
         open_escalations = conn.execute("SELECT COUNT(*) FROM escalations WHERE status = 'open'").fetchone()[0]

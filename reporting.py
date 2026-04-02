@@ -11,6 +11,7 @@ STATUS_STYLES = {
 
 
 def render_dashboard(report: Dict) -> str:
+    """Renders the management report as a Markdown string for the dashboard."""
     totals = report['totals']
     lines = [
         '## Ops Dashboard',
@@ -33,11 +34,13 @@ def render_dashboard(report: Dict) -> str:
 
 
 def render_recent_tickets(report: Dict) -> str:
+    """Formats the list of recent tickets as a JSON string."""
     return json.dumps(report['recent_tickets'], indent=2)
 
 
 
 def render_kpi_cards(report: Dict) -> str:
+    """Generates HTML cards for key performance indicators."""
     totals = report['totals']
     cards = [
         ('Total Tickets', totals['tickets']),
@@ -60,6 +63,7 @@ def render_kpi_cards(report: Dict) -> str:
 
 
 def render_decision_banner(decision: Dict) -> str:
+    """Generates a styled HTML banner displaying the copilot's decision."""
     action = decision.get('action', 'clarify')
     style = STATUS_STYLES.get(action, STATUS_STYLES['clarify'])
     return f"""
@@ -74,6 +78,7 @@ def render_decision_banner(decision: Dict) -> str:
 
 
 def render_parsed_summary(parsed_ticket: Dict) -> str:
+    """Generates an HTML summary of the parsed ticket metadata."""
     missing = parsed_ticket.get('missing_information') or []
     missing_text = ''.join([f"<li>{item}</li>" for item in missing]) if missing else '<li>No missing information detected.</li>'
     return f"""
@@ -91,6 +96,7 @@ def render_parsed_summary(parsed_ticket: Dict) -> str:
 
 
 def render_top_solution(candidate_solutions: List[Dict]) -> str:
+    """Generates an HTML block for the highest-ranked candidate solution."""
     if not candidate_solutions:
         return "<div style='background:#ffffff; border:1px solid #d8dee9; border-radius:16px; padding:16px 18px;'>No solution candidates found.</div>"
     top = candidate_solutions[0]
@@ -106,6 +112,7 @@ def render_top_solution(candidate_solutions: List[Dict]) -> str:
 
 
 def render_handoff_packet(decision: Dict, handoff_packet: str) -> str:
+    """Generates a styled HTML block for the human handoff documentation."""
     action = decision.get('action')
     style = STATUS_STYLES.get(action or 'clarify', STATUS_STYLES['clarify'])
     border = style['border'] if action == 'escalate' else '#d8dee9'
@@ -121,6 +128,7 @@ def render_handoff_packet(decision: Dict, handoff_packet: str) -> str:
 
 
 def solution_rows(candidate_solutions: List[Dict]) -> List[List]:
+    """Formats candidate solutions for display in a Gradio Dataframe."""
     return [
         [item.get('title', ''), item.get('category', ''), item.get('resolution_type', ''), item.get('score', '')]
         for item in candidate_solutions
@@ -129,6 +137,7 @@ def solution_rows(candidate_solutions: List[Dict]) -> List[List]:
 
 
 def similar_case_rows(related_cases: List[Dict]) -> List[List]:
+    """Formats similar historical cases for display in a Gradio Dataframe."""
     return [
         [item.get('subject', ''), item.get('status', ''), item.get('urgency', ''), item.get('score', '')]
         for item in related_cases

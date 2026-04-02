@@ -25,6 +25,7 @@ class SupportCopilot:
         self.graph = self.build_graph()
 
     def intake(self, state: SupportState):
+        """Node: Parses the incoming ticket and updates the database with initial classification."""
         parsed = self.agents.parse_ticket(state['customer_tier'], state['subject'], state['body'])
         update_ticket(state['ticket_id'], parsed.category, parsed.urgency, parsed.product_area, 'parsed')
         log_action(state['ticket_id'], 'parsed', 'parser', parsed.summary)
@@ -34,6 +35,7 @@ class SupportCopilot:
         }
 
     def retrieve(self, state: SupportState):
+        """Node: Fetches candidate solutions, customer history, and similar cases from the database."""
         parsed = state['parsed_ticket']
         solutions = get_candidate_solutions(parsed['category'], state['subject'], state['body'])
         history = [item for item in get_customer_history(state['customer_name']) if item['id'] != state['ticket_id']]
@@ -56,6 +58,7 @@ class SupportCopilot:
         }
 
     def decide(self, state: SupportState):
+        """Node: Determines the next action (resolve, clarify, escalate) based on policy or LLM logic."""
         decision = self.agents.policy_decision(
             customer_tier=state['customer_tier'],
             parsed_ticket=state['parsed_ticket'],
@@ -89,6 +92,7 @@ class SupportCopilot:
         }
 
     def write_resolution(self, state: SupportState):
+        """Node: Drafts the final customer response and internal handoff documentation."""
         resolution = self.agents.draft_resolution(
             customer_name=state['customer_name'],
             customer_tier=state['customer_tier'],
@@ -109,6 +113,7 @@ class SupportCopilot:
         }
 
     def build_graph(self):
+        """Defines the LangGraph state machine structure."""
         graph_builder = StateGraph(SupportState)
         graph_builder.add_node('intake', self.intake)
         graph_builder.add_node('retrieve', self.retrieve)
@@ -122,6 +127,7 @@ class SupportCopilot:
         return graph_builder.compile()
 
     def run_ticket(self, customer_name: str, customer_tier: str, subject: str, body: str):
+        """Executes the full support workflow for a new ticket."""
         ticket_id = create_ticket(customer_name, customer_tier, subject, body)
         state: SupportState = {
             'messages': [HumanMessage(content=body)],
