@@ -8,6 +8,10 @@ from schemas import EscalationDecision, ResolutionDraft, TicketParse
 
 
 class SupportAgents:
+    """
+    A collection of LLM-powered agents responsible for parsing tickets,
+    making escalation decisions based on policy, and drafting resolutions.
+    """
     def __init__(self):
         self.parser_llm = make_llm().with_structured_output(TicketParse)
         self.decision_llm = make_llm().with_structured_output(EscalationDecision)

@@ -1,0 +1,6 @@
+langchain
+langchain-openai
+langgraph
+gradio
+python-dotenv
+pydantic

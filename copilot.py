@@ -16,6 +16,10 @@ from schemas import SupportState
 
 
 class SupportCopilot:
+    """
+    Orchestrates the support ticket lifecycle using LangGraph.
+    Handles intake, retrieval, decision-making, and resolution drafting.
+    """
     def __init__(self):
         self.agents = SupportAgents()
         self.graph = self.build_graph()

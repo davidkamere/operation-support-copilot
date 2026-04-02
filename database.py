@@ -48,11 +48,18 @@ SYNONYMS = {
 
 
 def tokenize(text: str) -> List[str]:
+    """
+    Converts text into a list of lowercase alphanumeric tokens, 
+    filtering out short words and common stopwords.
+    """
     return [token for token in re.findall(r'[a-z0-9]+', (text or '').lower()) if token not in STOPWORDS and len(token) > 2]
 
 
 
 def expand_tokens(tokens: List[str]) -> List[str]:
+    """
+    Expands a list of tokens by adding predefined synonyms to improve retrieval recall.
+    """
     expanded = set(tokens)
     for token in tokens:
         expanded.update(SYNONYMS.get(token, set()))

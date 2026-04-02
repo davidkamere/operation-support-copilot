@@ -30,6 +30,13 @@ A support operations copilot for high-volume teams that helps triage incoming ti
   - management summary
 - Displays an operations dashboard with aggregate support metrics
 
+## Workflow Diagram
+The app uses **LangGraph** to orchestrate the following flow:
+1. **Intake**: `SupportAgents.parse_ticket` extracts structured data (category, urgency).
+2. **Retrieve**: `database.py` fetches candidate solutions and similar historical cases.
+3. **Decide**: `SupportAgents` applies SLA policies or LLM logic to choose `auto_resolve`, `clarify`, or `escalate`.
+4. **Write**: `SupportAgents.draft_resolution` generates customer replies and internal handoff packets.
+
 ## Architecture
 
 The project is split into focused modules:
