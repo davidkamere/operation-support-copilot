@@ -12,6 +12,10 @@ DEFAULT_OPENAI_MODEL = 'gpt-4o-mini'
 
 
 def make_llm():
+    """
+    Factory function to initialize the ChatOpenAI model, 
+    supporting both OpenRouter and direct OpenAI configurations.
+    """
     openrouter_key = os.getenv('OPENROUTER_API_KEY')
     if openrouter_key:
         return ChatOpenAI(

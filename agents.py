@@ -8,12 +8,17 @@ from schemas import EscalationDecision, ResolutionDraft, TicketParse
 
 
 class SupportAgents:
+    """
+    A collection of LLM-powered agents responsible for parsing tickets,
+    making escalation decisions based on policy, and drafting resolutions.
+    """
     def __init__(self):
         self.parser_llm = make_llm().with_structured_output(TicketParse)
         self.decision_llm = make_llm().with_structured_output(EscalationDecision)
         self.writer_llm = make_llm().with_structured_output(ResolutionDraft)
 
     def parse_ticket(self, customer_tier: str, subject: str, body: str) -> TicketParse:
+        """Uses LLM to extract structured metadata and a summary from the raw ticket text."""
         system = SystemMessage(
             content=(
                 'You parse support tickets for high-volume operations teams. '
@@ -25,6 +30,7 @@ class SupportAgents:
         return self.parser_llm.invoke([system, user])
 
     def team_for(self, category: str, customer_tier: str) -> str:
+        """Maps ticket categories and customer tiers to the appropriate internal support team."""
         if category == 'security':
             return 'security_ops'
         if customer_tier == 'enterprise':
@@ -45,6 +51,10 @@ class SupportAgents:
         customer_history: List[Dict],
         related_cases: List[Dict],
     ) -> Optional[Dict]:
+        """
+        Applies deterministic business rules to decide on escalation or resolution 
+        before falling back to LLM reasoning.
+        """
         urgency = parsed_ticket['urgency']
         category = parsed_ticket['category']
         missing = parsed_ticket.get('missing_information', [])
@@ -118,6 +128,7 @@ class SupportAgents:
         related_cases: List[Dict],
         candidate_solutions: List[Dict],
     ) -> Dict:
+        """Uses LLM reasoning to make a decision when business rules do not provide a clear path."""
         system = SystemMessage(
             content=(
                 'You are an escalation decision agent for customer support. '
@@ -150,6 +161,7 @@ class SupportAgents:
         candidate_solutions: List[Dict],
         decision: Dict,
     ) -> ResolutionDraft:
+        """Generates tailored responses for the customer, internal notes, and management summaries."""
         system = SystemMessage(
             content=(
                 'You write support outputs for three audiences: the customer, the internal support team, and management. '
